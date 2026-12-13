@@ -53,6 +53,8 @@ export interface Canvas {
   edges: CanvasEdge[];
   /** Source text if the canvas was built from the text format */
   source?: string;
+  /** HTML copies to rewrite on every save (absolute paths) */
+  exports?: string[];
   updatedAt: string;
 }
 

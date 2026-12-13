@@ -65,4 +65,5 @@ main { position: relative; }
   .brand { display: none; }
   .react-flow__minimap { display: none; }
 }
+.app.solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

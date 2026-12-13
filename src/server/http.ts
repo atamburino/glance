@@ -10,7 +10,8 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { canvasDir, getCanvas, listCanvases, saveCanvas } from "../core/store.js";
+import { canvasDir, getCanvas, listCanvases } from "../core/store.js";
+import { save } from "./export.js";
 
 export const PORT = Number(process.env.GLANCE_PORT ?? 4747);
 export const viewerUrl = (id?: string) => `http://localhost:${PORT}/${id ? `#${encodeURIComponent(id)}` : ""}`;
@@ -68,7 +69,7 @@ export function startHttp() {
               if (pos) n.position = pos; else delete n.position;
             }
           }
-          await saveCanvas(c);
+          await save(c);
           return json(res, 200, { ok: true });
         }
         return json(res, 200, c);

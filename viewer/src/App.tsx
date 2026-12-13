@@ -13,9 +13,14 @@ const edgeTypes = { rel: RelEdge };
 type ListItem = Pick<Canvas, "id" | "title" | "kind" | "updatedAt">;
 
 const currentId = () => decodeURIComponent(location.hash.slice(1));
-const savePositions = (id: string, positions: Record<string, { x: number; y: number } | null>) =>
+/** Set in saved HTML copies: one canvas, no server. */
+const embedded = (window as { __GLANCE__?: Canvas }).__GLANCE__;
+
+type Positions = Record<string, { x: number; y: number } | null>;
+type Save = (positions: Positions, direction?: Canvas["direction"]) => unknown;
+const savePositions = (id: string, positions: Positions, direction?: Canvas["direction"]) =>
   fetch(`/api/canvases/${encodeURIComponent(id)}/positions`, {
-    method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ positions }),
+    method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ positions, direction }),
   });
 
 function depthOf(c: Canvas, id: string) {
@@ -25,7 +30,7 @@ function depthOf(c: Canvas, id: string) {
   return d;
 }
 
-function Board({ canvas, reload }: { canvas: Canvas; reload: () => void }) {
+function Board({ canvas, save, reload }: { canvas: Canvas; save: Save; reload: () => void }) {
   const { fitView } = useReactFlow();
   const [sel, setSel] = useState<string | null>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
@@ -58,19 +63,16 @@ function Board({ canvas, reload }: { canvas: Canvas; reload: () => void }) {
 
   useEffect(() => { setSel(null); setTimeout(() => fitView({ padding: 0.15 }), 50); }, [canvas.id, dir, fitView]);
 
-  const onDragStop = useCallback((_: unknown, n: Node) => savePositions(canvas.id, { [n.id]: n.position }), [canvas.id]);
+  const onDragStop = useCallback((_: unknown, n: Node) => save({ [n.id]: n.position }), [save]);
 
   const tidy = async () => {
-    await savePositions(canvas.id, Object.fromEntries(canvas.nodes.map((n) => [n.id, null])));
+    await save(Object.fromEntries(canvas.nodes.map((n) => [n.id, null])));
     reload();
     setTimeout(() => fitView({ padding: 0.15 }), 80);
   };
   const flip = async () => {
     // direction lives in the file so agents and the viewer agree; flip clears positions
-    await fetch(`/api/canvases/${encodeURIComponent(canvas.id)}/positions`, {
-      method: "PUT", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ positions: Object.fromEntries(canvas.nodes.map((n) => [n.id, null])), direction: dir === "h" ? "v" : "h" }),
-    });
+    await save(Object.fromEntries(canvas.nodes.map((n) => [n.id, null])), dir === "h" ? "v" : "h");
     reload();
   };
 
@@ -102,11 +104,27 @@ function Board({ canvas, reload }: { canvas: Canvas; reload: () => void }) {
   );
 }
 
-export default function App() {
+/** A saved copy: drags, Tidy and the direction toggle work until the page closes. */
+function Copy({ initial }: { initial: Canvas }) {
+  const [canvas, setCanvas] = useState(initial);
+  const save = useCallback<Save>((positions, direction) => setCanvas((c) => ({
+    ...c,
+    direction: direction ?? c.direction,
+    nodes: c.nodes.map((n) => (n.id in positions ? { ...n, position: positions[n.id] ?? undefined } : n)),
+  })), []);
+  return (
+    <div className="app solo">
+      <main><ReactFlowProvider><Board canvas={canvas} save={save} reload={() => {}} /></ReactFlowProvider></main>
+    </div>
+  );
+}
+
+function Live() {
   const [list, setList] = useState<ListItem[]>([]);
   const [id, setId] = useState(currentId());
   const [canvas, setCanvas] = useState<Canvas | null>(null);
 
+  const save = useCallback<Save>((positions, direction) => savePositions(id, positions, direction), [id]);
   const loadList = useCallback(() => fetch("/api/canvases").then((r) => r.json()).then(setList), []);
   const loadCanvas = useCallback(() => {
     if (!id) return setCanvas(null);
@@ -141,11 +159,15 @@ export default function App() {
       </nav>
       <main>
         {canvas ? (
-          <ReactFlowProvider><Board canvas={canvas} reload={loadCanvas} /></ReactFlowProvider>
+          <ReactFlowProvider><Board canvas={canvas} save={save} reload={loadCanvas} /></ReactFlowProvider>
         ) : (
           <div className="empty">Pick a canvas, or ask an agent: “make a Glance canvas of …”</div>
         )}
       </main>
     </div>
   );
+}
+
+export default function App() {
+  return embedded ? <Copy initial={embedded} /> : <Live />;
 }

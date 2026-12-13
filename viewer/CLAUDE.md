@@ -14,6 +14,9 @@ Read-only today except dragging (saves positions), Tidy, and the Across/Down tog
 
 ## How things connect
 
+- Saved HTML copies set `window.__GLANCE__`: `App` then shows that one canvas with no server. New features must
+  work there too (no `/api` calls in `Board`). The build must stay one JS and one CSS file.
+
 - Table rows have their own handles (`<row>-s` on the right, `<row>-t` on the left) when direction is `h`.
   Node-level handles are `n-s` and `n-t`. Edges pick row handles when `fromRow`/`toRow` exist.
 - Markers come from the edge direction convention in `src/core/CLAUDE.md`: one-many = bar at source, crow's foot at target.

@@ -5,7 +5,8 @@ import {
   explainNode, importOpenApi, loadSpec, parsePlanText, parseSchemaText, parseSql,
   type Canvas, type CanvasEdge, type CanvasKind, type ParseResult,
 } from "../core/index.js";
-import { deleteCanvas, getCanvas, listCanvases, saveCanvas, uniqueId } from "../core/store.js";
+import { deleteCanvas, getCanvas, listCanvases, uniqueId } from "../core/store.js";
+import { save, saveCopy } from "./export.js";
 import { viewerUrl } from "./http.js";
 
 const text = (s: string) => ({ content: [{ type: "text" as const, text: s }] });
@@ -34,7 +35,7 @@ function summarize(c: Canvas): string {
 
 async function newCanvas(title: string, kind: CanvasKind, r: ParseResult, source?: string, direction: "h" | "v" = "h") {
   const c: Canvas = { id: await uniqueId(title), title, kind, direction, nodes: [], edges: [], source, updatedAt: "" };
-  await saveCanvas(applyParse(c, r));
+  await save(applyParse(c, r));
   return c;
 }
 
@@ -55,7 +56,8 @@ const INSTRUCTIONS = `Glance draws canvases the user studies in a browser. The u
 - Keep a hand-built canvas to about 5-9 boxes. Split big topics into several.
 - Use short labels and one-line notes in plain words.
 - Check list_canvases first: update a canvas on the same topic instead of making a copy.
-- Always give the user the viewer link.`;
+- After creating a canvas, call save_copy with the folder you're working in, so the user keeps a copy there.
+- Always give the user the viewer link and the copy's path.`;
 
 export function buildMcpServer() {
   const server = new McpServer({ name: "glance", version: "0.1.0" }, { instructions: INSTRUCTIONS });
@@ -103,7 +105,7 @@ export function buildMcpServer() {
     if (!c) return fail(`No canvas "${id}".`);
     const r = c.kind === "schema" ? parseSchemaText(src) : parsePlanText(src);
     c.source = src;
-    await saveCanvas(applyParse(c, r));
+    await save(applyParse(c, r));
     return created(c, r.warnings);
   });
 
@@ -138,7 +140,7 @@ export function buildMcpServer() {
       const r = linkForeignKeys(c.nodes);
       c.edges = [...manual, ...r.edges];
     }
-    await saveCanvas(c);
+    await save(c);
     return text(`Saved. ${c.nodes.length} nodes, ${c.edges.length} edges.\n${viewerUrl(c.id)}`);
   });
 
@@ -163,7 +165,7 @@ export function buildMcpServer() {
       const edge: CanvasEdge = { ...e, kind, extra: c.kind === "plan" || undefined, id: `${e.from}-${kind}->${e.to}${e.toRow ? "." + e.toRow : ""}` };
       if (!c.edges.some((x) => x.id === edge.id)) c.edges.push(edge);
     }
-    await saveCanvas(c);
+    await save(c);
     return text(`Saved. ${c.edges.length} edges.`);
   });
 
@@ -176,7 +178,7 @@ export function buildMcpServer() {
     if (!c) return fail(`No canvas "${id}".`);
     c.nodes = c.nodes.filter((n) => !nodeIds.includes(n.id));
     c.edges = c.edges.filter((e) => !edgeIds.includes(e.id) && !nodeIds.includes(e.from) && !nodeIds.includes(e.to));
-    await saveCanvas(c);
+    await save(c);
     return text(`Saved. ${c.nodes.length} nodes, ${c.edges.length} edges.`);
   });
 
@@ -192,7 +194,7 @@ export function buildMcpServer() {
       c.direction = direction;
       c.nodes.forEach((n) => delete n.position);
     }
-    await saveCanvas(c);
+    await save(c);
     return text(`Saved. ${viewerUrl(c.id)}`);
   });
 
@@ -248,9 +250,23 @@ export function buildMcpServer() {
     inputSchema: { id: z.string() },
   }, async ({ id }) => ((await getCanvas(id)) ? text(viewerUrl(id)) : fail(`No canvas "${id}".`)));
 
+  server.registerTool("save_copy", {
+    title: "Save HTML copy",
+    description: "Save a canvas as one HTML file in <folder>/glance/ that opens without Glance. Call once per canvas with the folder the user is working in; later changes update the file.",
+    inputSchema: { id: z.string(), folder: z.string().describe("Absolute path of the working folder") },
+  }, async ({ id, folder }) => {
+    const c = await getCanvas(id);
+    if (!c) return fail(`No canvas "${id}".`);
+    try {
+      return text(`Saved copy: ${await saveCopy(c, folder)}`);
+    } catch (e) {
+      return fail(`Could not save the copy: ${(e as Error).message}`);
+    }
+  });
+
   server.registerTool("delete_canvas", {
     title: "Delete canvas",
-    description: "Delete a canvas file. Only when the user asks.",
+    description: "Delete a canvas file. HTML copies stay. Only when the user asks.",
     inputSchema: { id: z.string() },
   }, async ({ id }) => {
     await deleteCanvas(id);

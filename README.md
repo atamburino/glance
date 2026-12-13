@@ -52,6 +52,7 @@ Ask your agent:
 | `import_openapi` | Spec (text, file or URL) → schema diagram or endpoint map |
 | `explain_node` | Short plain-language explanation of one node |
 | `get_canvas` / `list_canvases` / `open_canvas` | Read and link |
+| `save_copy` | HTML file in your working folder that opens without Glance |
 | `update_canvas` / `delete_canvas` | Rename, flip direction, delete |
 
 ## Text format

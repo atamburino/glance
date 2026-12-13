@@ -2,7 +2,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { once } from "node:events";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -64,6 +64,24 @@ describe("mcp", () => {
     expect(s).toMatch(/Student\.id -\[one-many\]-> Enrollment\.student_id/);
     const ex = textOf(await client.callTool({ name: "explain_node", arguments: { id: "uni", nodeId: "Enrollment" } }));
     expect(ex).toMatch(/Bridge table/);
+  });
+
+  it("saves an HTML copy and keeps it current", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "glance-work-"));
+    await client.callTool({ name: "create_canvas", arguments: { title: "Week 2", kind: "plan", text: "Keys </script>" } });
+    const r = textOf(await client.callTool({ name: "save_copy", arguments: { id: "week-2", folder } }));
+    const file = join(folder, "glance", "week-2.html");
+    expect(r).toContain(file);
+    const html = readFileSync(file, "utf8");
+    expect(html).toContain("<title>Week 2</title>");
+    expect(html).toContain("Keys \\u003c/script>");
+    expect(html).not.toMatch(/(src|href)="\/assets\//);
+
+    await client.callTool({ name: "upsert_nodes", arguments: { id: "week-2", nodes: [{ id: "Normalization" }] } });
+    expect(readFileSync(file, "utf8")).toContain('"Normalization"');
+
+    const bad = await client.callTool({ name: "save_copy", arguments: { id: "week-2", folder: "relative" } });
+    expect(bad.isError).toBe(true);
   });
 
   it("imports an OpenAPI file", async () => {
