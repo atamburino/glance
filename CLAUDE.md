@@ -1,4 +1,4 @@
-# Study canvas
+# Glance
 
 Local MCP server + React Flow viewer that turns schemas, SQL, OpenAPI specs and outlines into visual canvases.
 Built for visual learning (database design coursework) and for exploring API specs. The owner learns best from
@@ -21,7 +21,7 @@ unless it needs a new node or edge look.
 ## How it fits together
 
 ```
-agent ──stdio──> src/server/mcp.ts ──> src/core/* ──> ~/.study-canvas/*.json
+agent ──stdio──> src/server/mcp.ts ──> src/core/* ──> ~/.glance/*.json
                                                             │ fs.watch + SSE
 browser <── localhost:4747 <── src/server/http.ts ──────────┘
 ```

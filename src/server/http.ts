@@ -1,7 +1,8 @@
 /**
  * Tiny HTTP server for the viewer: static files + JSON API + server-sent events for live reload.
- * Runs inside the MCP process. If the port is taken (another agent already started one),
- * we just skip it: both processes share the same canvas folder, so the running viewer still updates.
+ * Runs inside the MCP process. If the port is taken (another agent already started one), we wait and retry:
+ * all processes share the same canvas folder, so whichever one holds the port serves everyone's canvases,
+ * and another takes over when it exits.
  */
 import { createServer, type ServerResponse } from "node:http";
 import { watch } from "node:fs";
@@ -11,9 +12,10 @@ import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canvasDir, getCanvas, listCanvases, saveCanvas } from "../core/store.js";
 
-export const PORT = Number(process.env.STUDY_CANVAS_PORT ?? 4747);
+export const PORT = Number(process.env.GLANCE_PORT ?? 4747);
 export const viewerUrl = (id?: string) => `http://localhost:${PORT}/${id ? `#${encodeURIComponent(id)}` : ""}`;
 
+const RETRY_MS = 2000;
 const viewerDist = join(dirname(fileURLToPath(import.meta.url)), "../../viewer/dist");
 const types: Record<string, string> = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json",
@@ -90,10 +92,15 @@ export function startHttp() {
     }
   });
 
+  const listen = () => server.listen(PORT, "127.0.0.1");
+  let waiting = false;
   server.on("error", (e: NodeJS.ErrnoException) => {
-    if (e.code === "EADDRINUSE") console.error(`[study-canvas] port ${PORT} busy, assuming another instance serves the viewer`);
-    else console.error("[study-canvas] http error", e);
+    if (e.code !== "EADDRINUSE") return console.error("[glance] http error", e);
+    if (!waiting) console.error(`[glance] port ${PORT} busy, will take over when it frees up`);
+    waiting = true;
+    setTimeout(listen, RETRY_MS).unref(); // unref: retrying alone shouldn't keep the process alive
   });
-  server.listen(PORT, "127.0.0.1", () => console.error(`[study-canvas] viewer at ${viewerUrl()}`));
+  server.on("listening", () => console.error(`[glance] viewer at ${viewerUrl()}`));
+  listen();
   return server;
 }

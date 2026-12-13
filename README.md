@@ -1,4 +1,4 @@
-# Study canvas
+# Glance
 
 Give any agent tools to draw schemas, SQL, OpenAPI specs and plans as interactive canvases.
 Open the viewer in your browser and watch them appear.
@@ -13,7 +13,7 @@ npm run build
 ### Claude Code
 
 ```bash
-claude mcp add study-canvas -- node /absolute/path/to/study-canvas/dist/server/index.js
+claude mcp add --scope user glance -- node /absolute/path/to/glance/dist/server/index.js
 ```
 
 ### Claude Desktop / Cursor (JSON config)
@@ -21,24 +21,25 @@ claude mcp add study-canvas -- node /absolute/path/to/study-canvas/dist/server/i
 ```json
 {
   "mcpServers": {
-    "study-canvas": {
+    "glance": {
       "command": "node",
-      "args": ["/absolute/path/to/study-canvas/dist/server/index.js"]
+      "args": ["/absolute/path/to/glance/dist/server/index.js"]
     }
   }
 }
 ```
 
 The viewer runs at **http://localhost:4747** while any agent has the server running.
+`--scope user` makes Glance available to Claude Code sessions in every folder.
 
 ## Try it
 
 Ask your agent:
 
-- "Make a study canvas of a library database: books, authors, members, loans."
-- "Import our openapi.yaml into study canvas, schemas view." (Works with the same spec your codegen uses.)
+- "Make a Glance canvas of a library database: books, authors, members, loans."
+- "Import our openapi.yaml into Glance, schemas view." (Works with the same spec your codegen uses.)
 - "Import the endpoints view too."
-- "Explain the Loan table from my study canvas."
+- "Explain the Loan table from my Glance canvas."
 
 ## Tools
 
@@ -68,6 +69,6 @@ Plans: one idea per line, indent to nest, `A -> B: label` for extra arrows.
 
 ## Settings
 
-- `STUDY_CANVAS_DIR` – where canvases live (default `~/.study-canvas`)
-- `STUDY_CANVAS_PORT` – viewer port (default 4747)
-- `STUDY_CANVAS_NO_HTTP=1` – run tools only, no viewer
+- `GLANCE_DIR` – where canvases live (default `~/.glance`)
+- `GLANCE_PORT` – viewer port (default 4747)
+- `GLANCE_NO_HTTP=1` – run tools only, no viewer

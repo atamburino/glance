@@ -49,8 +49,16 @@ const FORMAT_HELP = `Text format.
 Schema: table name on its own line, columns indented: "id pk int", "course_id fk > Course.id", "# note". CREATE TABLE SQL also accepted.
 Plan: one idea per line, indent to nest, "A -> B: label" for extra arrows, "# note" under a line.`;
 
+// Sent to every session that connects: this is how other agents learn when and how to draw.
+const INSTRUCTIONS = `Glance draws canvases the user studies in a browser. The user learns best from visuals and short text.
+- When explaining a schema, API, process or plan, draw a canvas instead of writing a long answer.
+- Keep a hand-built canvas to about 5-9 boxes. Split big topics into several.
+- Use short labels and one-line notes in plain words.
+- Check list_canvases first: update a canvas on the same topic instead of making a copy.
+- Always give the user the viewer link.`;
+
 export function buildMcpServer() {
-  const server = new McpServer({ name: "study-canvas", version: "0.1.0" });
+  const server = new McpServer({ name: "glance", version: "0.1.0" }, { instructions: INSTRUCTIONS });
 
   server.registerTool("list_canvases", {
     title: "List canvases",

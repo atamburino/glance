@@ -8,11 +8,12 @@ stdout is the MCP protocol. Never `console.log` here. Use `console.error` for lo
 
 ## Files
 
-- `index.ts`: entry point. `STUDY_CANVAS_NO_HTTP=1` skips the viewer (tests use this).
+- `index.ts`: entry point. `GLANCE_NO_HTTP=1` skips the viewer (tests use this).
 - `mcp.ts`: every tool, registered with `server.registerTool(name, { title, description, inputSchema }, handler)`.
   `inputSchema` is a zod raw shape (zod 4).
-- `http.ts`: static viewer from `viewer/dist`, JSON API, server-sent events. If the port is taken, it logs and
-  moves on, because another agent's process is already serving the same folder.
+- `http.ts`: static viewer from `viewer/dist`, JSON API, server-sent events. If the port is taken, another
+  agent's process is serving the same folder; it retries and takes over when that one exits.
+- `INSTRUCTIONS` in `mcp.ts` tells every connecting agent when and how to draw. Change it there.
 
 ## HTTP API (used by the viewer)
 

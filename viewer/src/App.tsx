@@ -131,7 +131,7 @@ export default function App() {
   return (
     <div className="app">
       <nav className="side">
-        <div className="brand">Study canvas</div>
+        <div className="brand">Glance</div>
         {list.map((c) => (
           <a key={c.id} href={`#${encodeURIComponent(c.id)}`} className={c.id === id ? "on" : ""}>
             <span>{c.title}</span><small>{c.kind}</small>
@@ -143,7 +143,7 @@ export default function App() {
         {canvas ? (
           <ReactFlowProvider><Board canvas={canvas} reload={loadCanvas} /></ReactFlowProvider>
         ) : (
-          <div className="empty">Pick a canvas, or ask an agent: “make a study canvas of …”</div>
+          <div className="empty">Pick a canvas, or ask an agent: “make a Glance canvas of …”</div>
         )}
       </main>
     </div>

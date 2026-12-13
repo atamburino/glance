@@ -10,7 +10,7 @@ must stay browser-safe (no `node:` imports).
 - `sql.ts`: CREATE TABLE → schema nodes. Pragmatic regex + paren scanning, not a grammar.
 - `openapi.ts`: OpenAPI 3 / Swagger 2 → canvas. `schemas` view (tables) and `endpoints` view (plan tree).
 - `explain.ts`: short explanation lines for one node. Shared by the viewer card and the `explain_node` tool.
-- `store.ts`: file storage (node only). `STUDY_CANVAS_DIR` overrides `~/.study-canvas`. Writes are tmp + rename.
+- `store.ts`: file storage (node only). `GLANCE_DIR` overrides `~/.glance`. Writes are tmp + rename.
 - `index.ts`: browser-safe exports. `store.ts` is deliberately not re-exported.
 
 ## Conventions

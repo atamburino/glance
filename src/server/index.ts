@@ -7,5 +7,5 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { buildMcpServer } from "./mcp.js";
 import { startHttp } from "./http.js";
 
-if (process.env.STUDY_CANVAS_NO_HTTP !== "1") startHttp();
+if (process.env.GLANCE_NO_HTTP !== "1") startHttp();
 await buildMcpServer().connect(new StdioServerTransport());

@@ -1,10 +1,10 @@
-/** File-backed canvas storage. One JSON file per canvas in STUDY_CANVAS_DIR (default ~/.study-canvas). */
+/** File-backed canvas storage. One JSON file per canvas in GLANCE_DIR (default ~/.glance). */
 import { mkdir, readdir, readFile, rm, writeFile, rename } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Canvas } from "./types.js";
 
-export const canvasDir = () => process.env.STUDY_CANVAS_DIR ?? join(homedir(), ".study-canvas");
+export const canvasDir = () => process.env.GLANCE_DIR ?? join(homedir(), ".glance");
 
 export const slugify = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "canvas";

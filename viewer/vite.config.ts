@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   server: {
-    proxy: { "/api": "http://127.0.0.1:" + (process.env.STUDY_CANVAS_PORT ?? 4747) },
+    proxy: { "/api": "http://127.0.0.1:" + (process.env.GLANCE_PORT ?? 4747) },
     fs: { allow: [".."] },
   },
 });

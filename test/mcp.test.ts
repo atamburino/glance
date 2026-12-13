@@ -1,27 +1,53 @@
 /** End-to-end: spawn the built server over stdio and call tools like an agent would. Run `npm run build:server` first. */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { once } from "node:events";
 import { mkdtempSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+const server = fileURLToPath(new URL("../dist/server/index.js", import.meta.url));
 const textOf = (r: any) => r.content.map((c: any) => c.text).join("\n");
 let client: Client;
 
 beforeAll(async () => {
-  const dir = mkdtempSync(join(tmpdir(), "study-canvas-"));
+  const dir = mkdtempSync(join(tmpdir(), "glance-"));
   client = new Client({ name: "test", version: "0" });
   await client.connect(new StdioClientTransport({
     command: "node",
-    args: [fileURLToPath(new URL("../dist/server/index.js", import.meta.url))],
-    env: { ...process.env, STUDY_CANVAS_DIR: dir, STUDY_CANVAS_NO_HTTP: "1" } as Record<string, string>,
+    args: [server],
+    env: { ...process.env, GLANCE_DIR: dir, GLANCE_NO_HTTP: "1" } as Record<string, string>,
   }));
 });
 afterAll(() => client?.close());
 
 describe("mcp", () => {
+  it("tells agents how to draw", () => {
+    expect(client.getInstructions()).toMatch(/viewer link/);
+  });
+
+  it("takes over the viewer when the port frees up", async () => {
+    const holder = createServer().listen(0, "127.0.0.1");
+    await once(holder, "listening");
+    const { port } = holder.address() as AddressInfo;
+    const other = new Client({ name: "test2", version: "0" });
+    await other.connect(new StdioClientTransport({
+      command: "node",
+      args: [server],
+      env: { ...process.env, GLANCE_DIR: mkdtempSync(join(tmpdir(), "glance-")), GLANCE_PORT: String(port) } as Record<string, string>,
+    }));
+    try {
+      await new Promise((r) => setTimeout(r, 500)); // let it hit the busy port first
+      holder.close();
+      await expect.poll(async () => (await fetch(`http://127.0.0.1:${port}/api/canvases`)).status, { timeout: 8000 }).toBe(200);
+    } finally {
+      await other.close();
+    }
+  }, 15000);
+
   it("lists tools", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(["create_canvas", "import_openapi", "explain_node"]));
