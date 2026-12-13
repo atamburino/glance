@@ -10,6 +10,7 @@ Read-only today except dragging (saves positions), Tidy, and the Across/Down tog
 - `src/layout.ts`: positions. dagre for most canvases; plans going down use an indented outline tree instead.
   `sizeOf` estimates node size so layout needs no render pass. Keep it in sync with the CSS sizes.
 - `src/styles.css`: all styling. Tokens at the top, light and dark through `light-dark()`.
+  Dark is forced (`color-scheme: dark` here, `forceColorMode="dark"` on `<ReactFlow>`; xyflow 13 has no `colorMode` prop); the light values stay for a future toggle.
 
 ## How things connect
 
@@ -27,7 +28,7 @@ Read-only today except dragging (saves positions), Tidy, and the Across/Down tog
 
 ## Design voice
 
-White, black, one signal red (`--red`), one grey. Archivo. Thick black table headers. Few words on screen:
+Dark by default. White, black, one signal red (`--red`), one grey. Archivo. Thick black table headers. Few words on screen:
 the owner learns visually, so new features should show, not tell. One purposeful animation (the focused edge flow),
 off under reduced motion. Must work at phone width (sidebar becomes a top strip under 800px).
 

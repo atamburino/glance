@@ -86,7 +86,7 @@ function Board({ canvas, reload }: { canvas: Canvas; reload: () => void }) {
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
         onNodesChange={onNodesChange} onNodeDragStop={onDragStop}
         onNodeClick={(_, n) => setSel(n.id)} onPaneClick={() => setSel(null)}
-        nodesConnectable={false} minZoom={0.1} fitView proOptions={{ hideAttribution: true }}
+        nodesConnectable={false} minZoom={0.1} fitView proOptions={{ hideAttribution: true }} forceColorMode="dark"
       >
         <Background gap={22} size={1.4} />
         <Controls showInteractive={false} />
